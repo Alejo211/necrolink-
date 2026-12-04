@@ -1,0 +1,51 @@
+﻿@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+:root {
+  font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  color-scheme: light dark;
+  color: rgba(255, 255, 255, 0.87);
+  background-color: #242424;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+  min-height: 100vh;
+}
+
+#app {
+  width: 100%;
+  min-height: 100vh;
+}
+
+/* Emergency Priority Colors */
+.emergency-low { color: #22c55e; }
+.emergency-medium { color: #eab308; }
+.emergency-high { color: #f97316; }
+.emergency-critical { color: #ef4444; }
+
+/* Status Colors */
+.status-pending { color: #6b7280; }
+.status-confirmed { color: #10b981; }
+.status-rejected { color: #ef4444; }
+.status-resolved { color: #6366f1; }
+
+/* Cyan accent for connectivity */
+.color-cyan { color: #06b6d4; }
+
+/* Amber accent for warnings */
+.color-amber { color: #f59e0b; }
+
+/* Dark navy and charcoal backgrounds */
+.bg-navy { background-color: #0f172a; }
+.bg-charcoal { background-color: #1e293b; }
+.bg-dark-charcoal { background-color: #0f172a; }
