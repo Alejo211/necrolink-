@@ -1,5 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react'
-import { MessageSquare, Send, WifiOff, Radio, Bot, X, Menu } from 'lucide-react'
+import { useState, useRef, useEffect } from 'react'
+import { MessageSquare, Send, WifiOff, Radio, Bot, X, Menu, Mic, Phone, Users } from 'lucide-react'
 import { Button } from '@/lib/components/ui/button'
 import { Input } from '@/lib/components/ui/input'
 import { BluetoothChatService, type ChatMessage } from './BluetoothChatService'
