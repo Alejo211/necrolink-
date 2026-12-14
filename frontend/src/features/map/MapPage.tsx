@@ -4,6 +4,7 @@ import { db, openDatabase } from "@/offline/db/database"
 import { useTranslation } from "@/lib/i18n/context"
 import { AlertModal } from "@/features/notifications/AlertModal"
 import { LocalNotificationService } from "@/features/notifications/LocalNotificationService"
+import { ChatPanel } from "@/features/chat/ChatPanel"
 import type { Incident } from "@/offline/db/database"
 import type { EmergencyAlert } from "@/features/notifications/LocalNotificationService"
 
@@ -24,6 +25,16 @@ export const MapPage: React.FC = () => {
     LocalNotificationService.simulateEmergencyBroadcast()
     setBroadcastMessage("Broadcast simulado! Revisa el panel de alertas a la derecha.")
     setTimeout(() => setBroadcastMessage(null), 3000)
+  }
+
+  const handleAlertClick = (alert: EmergencyAlert) => {
+    // Close the chat if it's open
+    const chatPanel = document.querySelector('.chat-panel-container')
+    if (chatPanel && chatPanel instanceof HTMLElement) {
+      chatPanel.style.display = 'none'
+    }
+    setSelectedAlert(alert)
+    setShowAlertModal(true)
   }
 
   console.log('MapPage rendered', { incidents, filter, loading })
