@@ -62,7 +62,6 @@ class BluetoothChatServiceImpl implements ChatService {
         return
       }
 
-      // Request Bluetooth access
       const devices = await (navigator as any).bluetooth.requestDevice({
         filters: [
           { services: ['battery_service'] },
@@ -78,7 +77,6 @@ class BluetoothChatServiceImpl implements ChatService {
         lastSeen: new Date().toISOString()
       }
 
-      // Add to devices list if not exists
       if (!this.devices.find(d => d.id === newDevice.id)) {
         this.devices.push(newDevice)
         this.saveToStorage()
@@ -137,7 +135,6 @@ class BluetoothChatServiceImpl implements ChatService {
     this.messages.push(message)
     this.saveToStorage()
 
-    // Simulate broadcasting to nearby devices
     console.log('Broadcasting to nearby devices:', content)
     return true
   }

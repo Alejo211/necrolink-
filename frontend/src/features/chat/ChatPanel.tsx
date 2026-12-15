@@ -1,5 +1,5 @@
-import { useState, useRef, useEffect } from 'react'
-import { MessageSquare, Send, WifiOff, Radio, Bot, X, Menu, Mic, Phone, Users } from 'lucide-react'
+import React, { useState, useRef, useEffect } from 'react'
+import { MessageSquare, Send, WifiOff, Radio, Bot, X, Menu, Mic } from 'lucide-react'
 import { Button } from '@/lib/components/ui/button'
 import { Input } from '@/lib/components/ui/input'
 import { BluetoothChatService, type ChatMessage } from './BluetoothChatService'
@@ -36,36 +36,41 @@ export function ChatPanel({ onAlertClick }: ChatPanelProps) {
     scrollToBottom()
   }, [messages])
 
+  const playNotificationSound = () => {
+    try {
+      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)()
+      const oscillator = audioContext.createOscillator()
+      const gainNode = audioContext.createGain()
+      oscillator.connect(gainNode)
+      gainNode.connect(audioContext.destination)
+      oscillator.frequency.value = 880
+      gainNode.gain.value = 0.1
+      oscillator.start()
+      setTimeout(() => oscillator.stop(), 200)
+    } catch (e) {
+      console.log('Audio not supported')
+    }
+  }
+
   const handleSendMessage = async () => {
     if (!inputValue.trim()) return
 
-    // Send message via Bluetooth
+    playNotificationSound()
+
     if (isBluetoothConnected && BluetoothChatService.currentDevice) {
       await BluetoothChatService.sendMessage(
         BluetoothChatService.currentDevice.id,
         inputValue
       )
     } else {
-      // Broadcast to nearby devices
       await BluetoothChatService.broadcastMessage(inputValue)
     }
 
-    // Analyze with local AI
     const analysis = await LocalAIAnalyzer.analyze(inputValue)
-
-    // Add AI response
-    const aiResponse: ChatMessage = {
-      id: crypto.randomUUID(),
-      sender: 'AI Assistant',
-      content: `Analizando: ${analysis.category}. Prioridad: ${analysis.priority}. ${analysis.recommendations.join(' ')}`,
-      timestamp: new Date().toISOString(),
-      type: 'ai',
-      read: false
-    }
 
     BluetoothChatService.receiveMessage({
       sender: 'AI Assistant',
-      content: aiResponse.content,
+      content: `Analizando: ${analysis.category}. Prioridad: ${analysis.priority}. ${analysis.recommendations.join(' ')}`,
       type: 'ai'
     })
 
@@ -80,54 +85,72 @@ export function ChatPanel({ onAlertClick }: ChatPanelProps) {
   return (
     <div className={`fixed right-4 bottom-4 z-50 w-96 flex flex-col ${showChat ? 'h-[600px]' : 'h-16'}`}>
       {/* Chat Header */}
-      <div className="bg-gray-800 border border-gray-700 rounded-t-xl p-3 shadow-lg flex justify-between items-center">
+      <div className="bg-gradient-to-r from-blue-900 to-blue-800 border border-blue-700 rounded-t-xl p-3 shadow-lg flex justify-between items-center">
         <div className="flex items-center gap-2">
-          <MessageSquare className="w-5 h-5 text-blue-400" />
-          <span className="font-semibold text-gray-200">Chat P2P</span>
-          <span className={`text-xs px-2 py-0.5 rounded-full ${isBluetoothConnected ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-            {isBluetoothConnected ? 'Bluetooth' : 'Broadcast'}
-          </span>
+          <MessageSquare className="w-5 h-5 text-blue-300" />
+          <div>
+            <span className="font-semibold text-white block">NECROLINK Chat</span>
+            <span className="text-xs text-blue-200">P2P Local • {isBluetoothConnected ? 'Bluetooth' : 'Broadcast'}</span>
+          </div>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           <button
             onClick={handleBluetoothDiscovery}
-            className="p-1.5 bg-blue-600 hover:bg-blue-700 rounded-md transition-colors"
+            className="p-1.5 bg-blue-700 hover:bg-blue-600 rounded-md transition-colors"
             title="Buscar dispositivos cercanos"
           >
-            <Radio className="w-4 h-4" />
+            <Radio className="w-4 h-4 text-blue-200" />
           </button>
-          <button onClick={() => setShowChat(!showChat)} className="p-1.5 text-gray-400 hover:text-white">
+          <button onClick={() => setShowChat(!showChat)} className="p-1.5 text-blue-200 hover:text-white transition-colors">
             {showChat ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>
         </div>
       </div>
 
-      {/* Chat Messages (shown when expanded) */}
+      {/* Chat Messages */}
       {showChat && (
         <>
-          <div className="bg-gray-800 border-x border-gray-700 h-[420px] overflow-y-auto p-4 space-y-3">
+          <div className="bg-gray-900 border-x border-gray-700 h-[420px] overflow-y-auto p-4 space-y-3">
             {messages.length === 0 ? (
-              <div className="h-full flex flex-col items-center justify-center text-center text-gray-500">
-                <MessageSquare className="w-12 h-12 mb-4 opacity-30" />
-                <p>No hay mensajes aún</p>
-                <p className="text-xs mt-2">Envía un mensaje o discovery devices via Bluetooth</p>
+              <div className="h-full flex flex-col items-center justify-center text-center">
+                <div className="w-16 h-16 bg-blue-900/20 rounded-full flex items-center justify-center mb-4">
+                  <MessageSquare className="w-8 h-8 text-blue-400" />
+                </div>
+                <p className="text-gray-400 font-medium">Chat P2P Offline</p>
+                <p className="text-xs text-gray-500 mt-1 max-w-[200px]">
+                  Envía mensajes a dispositivos cercanos con IA local
+                </p>
               </div>
             ) : (
               messages.map((msg) => (
                 <div key={msg.id} className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[80%] p-3 rounded-2xl ${
+                  <div className={`max-w-[80%] p-3 rounded-2xl shadow-sm ${
                     msg.sender === 'user' 
-                      ? 'bg-blue-600 text-white rounded-tr-none' 
-                      : 'bg-gray-700 text-gray-200 rounded-tl-none'
+                      ? 'bg-gradient-to-br from-blue-600 to-blue-500 text-white rounded-tr-none' 
+                      : 'bg-gray-800 text-gray-100 rounded-tl-none'
                   }`}>
-                    <div className="text-xs text-gray-400 mb-1 flex justify-between">
-                      <span>{msg.sender}</span>
-                      <span>{new Date(msg.timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className={`text-xs font-medium ${
+                        msg.sender === 'user' ? 'text-blue-200' : 'text-gray-400'
+                      }`}>
+                        {msg.sender === 'user' ? 'Tú' : msg.sender}
+                      </span>
+                      <span className="text-[10px] text-gray-500">
+                        {new Date(msg.timestamp).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </div>
-                    <p className="text-sm">{msg.content}</p>
+                    <p className="text-sm leading-relaxed">{msg.content}</p>
+                    {msg.sender === 'AI Assistant' && (
+                      <div className="mt-2 pt-2 border-t border-gray-600/50">
+                        <div className="flex items-center gap-1 text-[10px] text-blue-400">
+                          <Bot className="w-3 h-3" />
+                          <span>IA Local Analizada</span>
+                        </div>
+                      </div>
+                    )}
                     {msg.type === 'alert' && (
-                      <span className="inline-block mt-2 px-2 py-1 bg-red-500/20 text-red-400 text-xs rounded">
-                        🔴 Alerta
+                      <span className="inline-block mt-2 px-2 py-0.5 bg-red-500/30 text-red-300 text-[10px] rounded-full border border-red-500/50">
+                        🚨 Alerta de Emergencia
                       </span>
                     )}
                   </div>
@@ -139,47 +162,64 @@ export function ChatPanel({ onAlertClick }: ChatPanelProps) {
 
           {/* Chat Input */}
           <div className="bg-gray-800 border-x border-b border-gray-700 rounded-b-xl p-3">
-            <div className="flex gap-2">
-              <Input
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
-                placeholder="Escribe un mensaje..."
-                className="flex-1 bg-gray-900 border-gray-700 text-white placeholder-gray-500"
-              />
+            <div className="flex gap-2 items-center">
+              <div className="relative flex-1">
+                <Input
+                  value={inputValue}
+                  onChange={(e) => setInputValue(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSendMessage()}
+                  placeholder="Escribe un mensaje o usa el micrófono..."
+                  className="w-full bg-gray-900 border-gray-700 text-white placeholder-gray-500 pr-10"
+                />
+                <button
+                  onClick={() => setInputValue('')}
+                  className="absolute right-2 top-2.5 text-gray-500 hover:text-gray-300"
+                  title="Limpiar"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
               <Button
                 onClick={handleSendMessage}
-                className="bg-blue-600 hover:bg-blue-700"
+                className="bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white shadow-lg"
                 disabled={!inputValue.trim()}
               >
-                <Send className="w-5 h-5" />
+                <Send className="w-4 h-4" />
               </Button>
             </div>
             <div className="flex justify-between items-center mt-2 text-xs text-gray-500">
               <span>{messages.length} mensaje{messages.length !== 1 ? 's' : ''}</span>
-              <span className="flex items-center gap-1">
-                <Bot className="w-3 h-3" />
-                IA Local
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="flex items-center gap-1">
+                  <Bot className="w-3 h-3" />
+                  <span>IA Local</span>
+                </span>
+                <span className="flex items-center gap-1">
+                  <WifiOff className="w-3 h-3" />
+                  <span>Offline</span>
+                </span>
+              </div>
             </div>
           </div>
         </>
       )}
 
-      {/* Mini Chat Button (when collapsed) */}
+      {/* Mini Chat Button */}
       {!showChat && (
-        <div 
+        <button
           onClick={() => setShowChat(true)}
-          className="bg-gray-800 border border-gray-700 rounded-b-xl p-3 text-center cursor-pointer hover:bg-gray-700 transition-colors"
+          className="w-full bg-gradient-to-r from-blue-900 to-blue-800 border border-blue-700 rounded-b-xl p-3 text-center hover:from-blue-800 hover:to-blue-700 transition-all shadow-lg group"
         >
-          <MessageSquare className="w-6 h-6 mx-auto text-blue-400" />
-          <span className="text-xs text-gray-400 mt-1 block">Click para abrir chat</span>
-          {messages.length > 0 && (
-            <span className="absolute top-2 right-2 bg-blue-500 text-white text-xs px-2 py-0.5 rounded-full">
-              {messages.length}
-            </span>
-          )}
-        </div>
+          <div className="flex items-center justify-center gap-2">
+            <MessageSquare className="w-6 h-6 text-blue-300 group-hover:text-blue-200 transition-colors" />
+            <div className="text-left">
+              <span className="text-sm font-semibold text-white block">Chat P2P</span>
+              {messages.length > 0 && (
+                <span className="text-xs text-blue-300">{messages.length} mensajes</span>
+              )}
+            </div>
+          </div>
+        </button>
       )}
     </div>
   )
